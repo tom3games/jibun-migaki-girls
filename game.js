@@ -413,7 +413,7 @@
   function wrapText(x, t, maxW) { const out = []; let cur = ''; for (const ch of (lang === 'ja' ? [...t] : t.split(/(?<= )/))) { if (x.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch.trimStart() } else cur += ch } if (cur) out.push(cur); return out }
   async function result() {
     show('vEnd'); window.__jmgCardDone = false; const u = U(), p = PMAP[S.who]
-    for (const b of ['#bAgain', '#bSave', '#bPost']) $(b).disabled = true
+    for (const b of ['#bAgain', '#bPost']) $(b).disabled = true
     const c = $('#card'), x = c.getContext('2d'), W = 1080, H = 1350
     x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, W, H)
     x.strokeStyle = '#b8955a'; x.lineWidth = 4; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 1.5; x.strokeRect(48, 48, W - 96, H - 96)
@@ -441,7 +441,7 @@
     x.fillStyle = '#2a1d14'; x.font = `38px ${HAND}`
     wrapText(x, tx(p.epi), 900).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, y0 + 172 + i * 46))
     x.fillStyle = '#b8955a'; x.font = `26px ${HAND}`; x.fillText(lang === 'ja' ? '自分磨き30日 女の子編' : '30-Day Glow-Up: Her Story', W / 2, H - 60)
-    for (const b of ['#bAgain', '#bSave', '#bPost']) $(b).disabled = false
+    for (const b of ['#bAgain', '#bPost']) $(b).disabled = false
     aff()
     window.__jmgCardDone = true
   }
@@ -547,7 +547,7 @@
     $('#tTitle').innerHTML = lang === 'ja' ? '自分磨き<b>30</b>日<em>女の子編</em>' : '<b>30</b>-Day<br>Glow-Up<em>Her Story</em>'
     $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').textContent = u.how; $('#bBook').textContent = u.zukan
     $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'
-    $('#bSave').textContent = u.save; $('#bPost').textContent = u.post; $('#bAgain').textContent = u.again; $('#bBook2').textContent = u.zukan
+    $('#bPost').setAttribute('aria-label', u.post); $('#bPost .sr').textContent = u.post; $('#bAgain').textContent = u.again; $('#bBook2').textContent = u.zukan
     $('#loadTxt').textContent = u.load
     $('#howH').textContent = u.how; $('#howClose').textContent = u.back
     $('#howBody').innerHTML = u.howBody.map(t => `<p>${t}</p>`).join('') + `<small>${u.credits}<br><a href="privacy.html" target="_blank" rel="noopener">${u.privacy}</a></small>`
@@ -578,7 +578,6 @@
   on('#bNext', () => { Sfx('tap'); result() })
   on('#bLang', () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('jmg_lang', lang); applyLang() })
   on('#bMute', () => { Snd.init(); Snd.setMute(!Snd.muted); store.set('jmg_mute', Snd.muted ? '1' : '0'); muteIcon() })
-  on('#bSave', () => { window.TM && TM.share('save'); $('#card').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'jibun-migaki-girls.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }) })
   on('#bPost', () => {
     window.TM && TM.share('x'); const p = PMAP[S.who]
     const text = U().postText(tx(p.name) + (lang === 'ja' ? '（' + tx(p.tag) + '）' : ' (' + tx(p.tag) + ')'), tx(D.TITLES[S.ttl]))
