@@ -544,8 +544,8 @@
   function applyLang() {
     const u = U(); document.documentElement.lang = lang
     document.title = lang === 'ja' ? '自分磨き30日 女の子編（恋人は積み上げた分だけ）' : '30-Day Glow-Up: Her Story'
-    $('#tTitle').innerHTML = lang === 'ja' ? '自分磨き<b>30</b>日<em>女の子編</em>' : '<b>30</b>-Day<br>Glow-Up<em>Her Story</em>'
-    $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').textContent = u.how; $('#bBook').textContent = u.zukan
+    $('#tTitle').innerHTML = lang === 'ja' ? '自分磨き<b>30</b>日<em>女の子編</em>' : '<b>30</b>-Day <span class="gl">Glow-Up</span><em>Her Story</em>'
+    $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').setAttribute('aria-label', u.how); $('#bBook').textContent = u.zukan
     $('#bLang').textContent = lang === 'ja' ? 'EN' : 'JA'
     $('#bPost').setAttribute('aria-label', u.post); $('#bPost .sr').textContent = u.post; $('#bAgain').textContent = u.again; $('#bBook2').textContent = u.zukan
     $('#loadTxt').textContent = u.load
