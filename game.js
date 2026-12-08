@@ -63,7 +63,7 @@
     $('#money').textContent = yen(S.money)
     $('#likeNum').textContent = S.likes.toLocaleString()
     const mori = eve && S.moriEve != null ? S.moriEve : S.mori
-    $('#gNaka').textContent = `${u.naka} ${S.naka}`; $('#gSoji').textContent = `${u.soji} ${S.soji + S.temp}`; $('#gMori').textContent = `${u.mori} ${mori}`
+    $('#gNaka').textContent = `${u.naka} ${S.naka}`; $('#gSoji').textContent = `${u.soji} ${S.soji + S.temp + S.tsupp}`; $('#gMori').textContent = `${u.mori} ${mori}`
     $('#shelfImg').src = `img/shelf${stage(S.naka, [35, 55, 75])}.webp?${V}`
     $('#dressImg').src = `img/dress${stage(S.n.makeup + S.n.skin, [3, 7, 12])}.webp?${V}`
     // 鏡の自分は値・病院・断食・疲れ・最近の過ごし方で15通り。変わった日は鏡が光って一言出る
@@ -74,15 +74,17 @@
       curMe = me
     }
     const dl = Sim.deal(D, S)
+    $('#scTag').textContent = tx(D.SCENES[S.scene]); $('#floor').dataset.n = shown.length
     for (const b of $$('.obj[data-a]')) {
       const a = b.dataset.a, A = D.ACT[a], x2 = dl && dl.act === a, c = Sim.cost(D, S, a)
       const sub = c < 0 ? yen(-c) : D.SUB[a] ? tx(D.SUB[a]) : ''
-      const oi = shown.indexOf(a); b.hidden = oi < 0; b.style.order = Math.max(0, oi)
-      b.querySelector('.lab').innerHTML = `${tx(D.CARD[a])}<small>${sub}</small>`
+      const oi = shown.indexOf(a); b.hidden = oi < 0; b.style.order = Math.max(0, oi); b.classList.toggle('wide', shown.length % 2 === 1 && oi === shown.length - 1)
+      const card = (D.SCENES[S.scene] && D.SCENES[S.scene].opts[a]) || D.CARD[a]
+      b.querySelector('.lab').innerHTML = `${tx(card)}<small>${sub}</small>`
       b.classList.toggle('deal', !!x2)
       b.querySelector('.lab').dataset.deal = x2 ? tx(dl) : ''
       b.classList.toggle('poor', c < 0 && S.money + c < 0)
-      b.setAttribute('aria-label', tx(D.CARD[a]))
+      b.setAttribute('aria-label', tx(card))
     }
     habit()
     calPage()
@@ -256,7 +258,7 @@
     for (let i = 0; i < (o.skipped || 0); i++) { await wait(450); Sfx('tear'); calPage(true) }
     if (o.moriLost > 3) floats($('#oDress'), { mori: -o.moriLost })
     if (o.missed) say(tx(D.DATE.miss), 'bad')
-    if (o.rebound) { say(U().rebound, 'bad'); Sfx('bad') }
+    if (o.rebound) { say(o.reboundSupp ? U().suppRe : U().rebound, 'bad'); Sfx('bad'); if (o.reboundSupp) floats($('#mirror'), { soji: -o.reboundSupp }) }
     if (o.final) say(U().final, 'mile')
     shown = S.offer; for (const b of $$('#floor .obj')) { b.hidden = true; b.classList.remove('picked', 'unpicked', 'bump') } void $('#floor').offsetWidth
     render(); tut()
@@ -467,12 +469,43 @@
     $('#bookInfo').textContent = book.has(id) ? `${tx(p.name)}（${tx(p.tag)}）${tx(p.epi)}` : `${u.locked}  ${u.hint}: ${tx(p.hint)}`
   }
 
+  // ---- 後日談（結果画面の前）。トーク風にその後を見せる
+  const AF = id => (window.AFTER && AFTER[id]) || null
+  function fullTalk(id) {
+    const a = AF(id), out = []
+    if (a && a.pre) { out.push(['s', 's', '会う前', 'Before we met']); for (const r of a.pre) out.push(r) }
+    for (const r of CHATS[id]) out.push(r)
+    if (a) { out.push(['s', 's', a.head.ja, a.head.en]); for (const r of a.talk || []) out.push(r); out.push(['s', 'n', a.text.ja, a.text.en]) }
+    return out
+  }
+  let aftRun = 0
+  async function afterView() {
+    const id = S.who, a = AF(id), u = U(), run = ++aftRun
+    if (!a) { result(); return }
+    show('vAfter'); window.__afterShown = id; window.__afterDone = null
+    $('#aftHead').innerHTML = `${u.after}<small>${tx(a.head)}</small>`
+    $('#aftAv').src = `img/t_${id}.webp?${V}`; $('#aftName').textContent = tx(PMAP[id].name)
+    const log = $('#aftLog'), tt = $('#aftText'); log.innerHTML = ''; tt.textContent = ''; tt.className = ''
+    $('#bAft').textContent = u.aftNext
+    let t = '0:00', prev = null
+    for (const m0 of a.talk || []) {
+      if (run !== aftRun) return
+      const m = m0.slice(); if (m[4]) t = m[4]; m.time = t
+      log.insertAdjacentHTML('beforeend', bubbleHTML(m, id, m[0] === 'p' && prev !== 'p')); prev = m[0]
+      log.lastElementChild.classList.add('in'); log.scrollTop = log.scrollHeight
+      if (m[0] !== 's') Sfx('msg')
+      await wait(m[0] === 's' ? 300 : 460)
+    }
+    if (run !== aftRun) return
+    tt.textContent = tx(a.text); tt.className = a.kind; window.__afterDone = id
+  }
+
   // ---- トーク（架空のアプリ「こいぶみ」）
   let chatRun = 0
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   function bubbleHTML(m, id, showAv) {
     const [who, k, ja, en] = m, u = U()
-    if (who === 's') return `<div class="sys">${esc(bt(ja, en))}</div>`
+    if (who === 's') return `<div class="sys${k === 'n' ? ' note' : ''}">${esc(bt(ja, en))}</div>`
     let body
     if (k === 't') body = `<div class="bb">${esc(bt(ja, en))}</div>`
     else if (k === 'ph') body = `<div class="ph"><img src="img/p_${id}.webp?${V}" alt=""></div>`
@@ -488,7 +521,7 @@
     $('#chAv').src = `img/t_${id}.webp?${V}`; $('#chName').textContent = tx(p.name); $('#chTag').textContent = tx(p.tag); $('#chBack').lastChild.textContent = u.zukan
     footMode('wait'); $('#chText').value = ''
     let t = '0:00'
-    const list = CHATS[id].map(m => { if (m[4]) t = m[4]; const c = m.slice(); c.time = t; return c })
+    const list = fullTalk(id).map(m => { if (m[4]) t = m[4]; const c = m.slice(); c.time = t; return c })
     log.innerHTML = `<div class="sys brand">${u.app}</div>`
     $('#chat').hidden = false; $('#chat').dataset.id = id; window.__chatDone = false
     let prev = null
@@ -560,6 +593,7 @@
     $('#howBody').innerHTML = u.howBody.map(t => `<p>${t}</p>`).join('') + `<small>${u.credits}<br><a href="privacy.html" target="_blank" rel="noopener">${u.privacy}</a></small>`
     if (S && !$('#vPlay').hidden) { render(); tut() }
     if (S && S.who && !$('#vEnd').hidden) result()
+    if (S && S.who && !$('#vAfter').hidden) afterView()
     if (RV && !$('#vReveal').hidden) { if (RV.txt) $('#rvText').textContent = u[RV.txt]; if (RV.peeked) $('#peekSay').textContent = tx(D.PEEK[S.who]); $('#door').setAttribute('aria-label', u.open) }
     if (!$('#chat').hidden) { chatSkip = true; openChat($('#chat').dataset.id) }
   }
@@ -582,7 +616,7 @@
   on('#chSend', () => sendMine())
   on('#bAff', () => { window.TM && TM.aff && TM.aff() })
   on('#bC0', () => choose(0)); on('#bC1', () => choose(1)); on('#bDate', () => choose(0))
-  on('#bNext', () => { Sfx('tap'); result() })
+  on('#bNext', () => { Sfx('tap'); afterView() }); on('#bAft', () => { Sfx('tap'); aftRun++; result() })
   // 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない
   const langMenu = open => { $('#langMenu').hidden = !open; $('#bLang').setAttribute('aria-expanded', String(open)) }
   $('#bLang').addEventListener('click', e => { e.stopPropagation(); langMenu($('#langMenu').hidden) })
@@ -602,7 +636,7 @@
     dateOpen: () => !!dateDone, start: () => start(), eve: () => eve,
     raw: () => S, busy: () => busy, setSeed: n => { seedNext = n }, fast: f => { FAST = f },
     // 検証で決まった行動を試す時だけ、その物を今日の2択に入れる
-    offer: a => { if (D.ACT[a] && !S.offer.includes(a)) { S.offer[Sim.isSlow(a) ? 0 : 1] = a; shown = S.offer; render() } }, offers: () => S.offer.slice(),
+    offer: a => { if (D.ACT[a] && !S.offer.includes(a)) { const cl = Sim.isSlow(a), idx = S.offer.map((x, k) => Sim.isSlow(x) === cl ? k : -1).filter(k => k >= 0); S.offer[idx.length ? idx[idx.length - 1] : 0] = a; S.offer.sort((x, y) => (Sim.isSlow(y) ? 1 : 0) - (Sim.isSlow(x) ? 1 : 0)); const sc = Object.keys(D.SCENES).find(k => D.SCENES[k].opts[a]); if (!D.SCENES[S.scene].opts[a] && sc) S.scene = sc; shown = S.offer; render() } }, offers: () => S.offer.slice(),
     itemXY: a => { const el = a === 'c0' ? (dateDone ? $('#bDate') : $('#bC0')) : a === 'c1' ? $('#bC1') : $(`.obj[data-a="${a}"]`); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.5, w: r.width, h: r.height } },
     setLang: l => { lang = l; applyLang() }, book: () => [...book], setBook: ids => { book.clear(); ids.forEach(i => book.add(i)) },
     cellXY: id => { const r = $(`.cell[data-id="${id}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } },
@@ -613,7 +647,7 @@
 
   // ---- 読み込み（最初の画面に要る絵を数えてバーを進める）
   const SCENES = ['sc_run', 'sc_cook0', 'sc_cook1', 'sc_study', 'sc_work', 'sc_sleep', 'sc_skin', 'date_ok', 'date_great', 'date_fail', 'date_pale']
-  const CORE = ['room', 'o_mirror', 'me0', 'o_wallet', 'shelf0', 'dress0', 'o_shoes', 'o_pan', 'o_laptop', 'o_bed', 'o_nail', 'o_skin', 'o_ring', 'o_scale', 'shelf2']
+  const CORE = ['room', 'o_mirror', 'me0', 'o_wallet', 'shelf0', 'dress0', 'o_shoes', 'o_pan', 'o_laptop', 'o_bed', 'o_nail', 'o_skin', 'o_ring', 'o_scale', 'o_supp', 'shelf2']
   let got = 0
   const hideLoad = () => { const l = $('#loading'); if (l.dataset.gone) return; l.dataset.gone = 1; l.style.opacity = 0; l.style.pointerEvents = 'none'; setTimeout(() => { l.hidden = true }, 360) }
   applyLang(); muteIcon()

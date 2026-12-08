@@ -72,7 +72,7 @@ async function openDoor(p, how = 'tap', touch) {
   if (how !== 'none') await p.waitForSelector('#bNext:not([hidden])', { timeout: 20000 })
 }
 async function playPlan(p, plan, { seed, touch, shots, cont, open = 'tap' } = {}) {
-  if (seed == null) seed = await p.evaluate(pl => { for (let s = 1000; s < 3000; s++) { const S = Sim.create(D, s); if (pl === 'cat' ? S.threads.cat && !S.threads.granny : pl === 'granny' ? S.threads.granny && !S.threads.cat : !S.threads.cat && !S.threads.granny) return s } }, plan)
+  if (seed == null) seed = await p.evaluate(pl => { for (let k = 0; k < 600; k++) { const s = (1000 + Math.imul(k, 2654435761)) >>> 0; const S = Sim.create(D, s); if (pl === 'cat' ? S.threads.cat && !S.threads.granny : pl === 'granny' ? S.threads.granny && !S.threads.cat : !S.threads.cat && !S.threads.granny) return s } }, plan)
   await p.evaluate(s => { jmg.setSeed(s); jmg.fast(0.02) }, seed)
   const b = await p.$('#bStart:visible') ? '#bStart' : '#bAgain'
   if (!cont) { if (touch) await p.tap(b); else await p.click(b) }
@@ -127,7 +127,7 @@ for (const plan of plans) {
     reach[plan] = r.who
     expect(r.who === plan, JSON.stringify(r))
     await p.screenshot({ path: `${ROOT}/shots/v-reveal-${plan}.png` })
-    await p.click('#bNext'); await p.waitForFunction(() => window.__jmgCardDone)
+    await p.click('#bNext'); await p.waitForFunction(() => window.__afterDone); await p.click('#bAft'); await p.waitForFunction(() => window.__jmgCardDone)
     return { seed: r.seed, taps: r.taps }
   })
 }
@@ -303,16 +303,39 @@ await t('「やめたい」: 走って3回目に誘惑が出る（やめると�
   const r = await q.evaluate(() => { const S = Sim.create(D, 90); S.events = []; let ev = null; for (let i = 0; i < 3; i++) { S.hp = 100; S.sore = false; const o = Sim.act(D, S, 'run'); if (o.ev) ev = o.ev } const g0 = S.gap; Sim.choose(D, S, 0); return { ev, g0, gap: S.gap, chain: S.chain } })
   expect(r.ev === 'quit' && r.g0 === 0, JSON.stringify(r)); return r
 })
-await t('2択: 30日とも、左にしんどい方・右に楽な方が1枚ずつ・前の日と同じ組は出ない・体力が低い日は早寝', async () => {
-  const r = await q.evaluate(() => { let bad = 0, same = 0, low = 0, lowBad = 0, n = 0; for (let k = 0; k < 60; k++) { const S = Sim.create(D, (k * 2654435761 + 99) >>> 0); let old = ''; while (!S.done) { if (S.choice) { Sim.choose(D, S, 1); continue } const [a, b] = S.offer; n++; if (S.offer.length !== 2 || !Sim.isSlow(a) || Sim.isSlow(b)) bad++; if (S.offer.join() === old) same++; old = S.offer.join(); if (S.hp < 35) { low++; if (a !== 'sleep') lowBad++ } if (!Sim.act(D, S, (k + S.day) % 3 ? a : b).ok) bad++ } } return { n, bad, same, low, lowBad } })
-  expect(!r.bad && !r.same && !r.lowBad && r.low > 0, JSON.stringify(r)); return r
+await t('場面: 30日とも3〜4択・しんどい方と楽な方が1つ以上・同じ場面の物だけ・前の日と同じ組は出ない・体力が低い日は夜で早寝が出る', async () => {
+  const r = await q.evaluate(() => { let bad = 0, same = 0, low = 0, lowBad = 0, n = 0, wk = 0, wkBad = 0; const sc = {}; for (let k = 0; k < 60; k++) { const S = Sim.create(D, (k * 2654435761 + 99) >>> 0); let old = ''; while (!S.done) { if (S.choice) { Sim.choose(D, S, 1); continue } const o = S.offer; n++; sc[S.scene] = (sc[S.scene] || 0) + 1; const opts = D.SCENES[S.scene].opts; if (o.length < 2 || o.length > 4 || (S.scene !== 'dinner' && S.money > 5000 && S.hp >= 45 && o.length < 4)) bad++; if (!o.some(Sim.isSlow) || o.every(Sim.isSlow)) bad++; if (o.some(a => !opts[a])) bad++; if (new Set(o).size !== o.length) bad++; if (o.join() === old && S.hp >= 35) same++; old = o.join(); if (S.day % 7 === 6 || S.day % 7 === 0) { wk++; if (S.hp >= 35 && S.scene !== 'holiday') wkBad++ } if (S.hp < 35) { low++; if (!o.includes('sleep') || S.scene !== 'night') lowBad++ } if (!Sim.act(D, S, o[(k + S.day) % o.length]).ok) bad++ } } return { n, bad, same, low, lowBad, wk, wkBad, sc } })
+  expect(!r.bad && !r.same && !r.lowBad && !r.wkBad && r.low > 0 && Object.keys(r.sc).length === 5, JSON.stringify(r)); return r
 })
-await t('2択: 画面に出るのは2つだけ。押すと選んだ方が残り、次の日の2枚に替わる', async () => {
+await t('場面: 「夜に寝るか化粧品を買うか」型（買い物と就寝）が同じ場面に並ばない', async () => {
+  const r = await q.evaluate(() => { const bad = []; for (const k in D.SCENES) { const o = Object.keys(D.SCENES[k].opts); if (k === 'night' && o.includes('sleep') && /買/.test(JSON.stringify(D.SCENES[k].opts))) bad.push(k); if (k === 'night' && (o.includes('work') || o.includes('cook') || o.includes('run'))) bad.push(k + ':night') } return bad })
+  expect(!r.length, r)
+})
+await t('場面: 画面に出るのは3〜4つ。押すと選んだ物が残り、次の日の場面に替わる', async () => {
   await q.evaluate(() => { jmg.setSeed(4401); jmg.fast(1); jmg.start(); jmg.raw().events = [] }); await q.waitForTimeout(400)
-  const vis = () => q.evaluate(() => [...document.querySelectorAll('#floor .obj')].filter(e => e.getBoundingClientRect().height > 0).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => ({ a: e.dataset.a, un: e.classList.contains('unpicked'), h: Math.round(e.getBoundingClientRect().height) })))
-  const a = await vis(), off = await q.evaluate(() => jmg.offers()); await tapXY(q, off[0]); await q.waitForTimeout(120); const b = await vis(); await q.screenshot({ path: ROOT + '/shots/v-two-picked.png' })
+  const vis = () => q.evaluate(() => [...document.querySelectorAll('#floor .obj')].filter(e => e.getBoundingClientRect().height > 0).sort((a, b) => (+a.style.order) - (+b.style.order)).map(e => ({ a: e.dataset.a, un: e.classList.contains('unpicked'), h: Math.round(e.getBoundingClientRect().height), t: e.querySelector('.lab').innerText })))
+  const a = await vis(), off = await q.evaluate(() => jmg.offers()), tag = await q.evaluate(() => document.querySelector('#scTag').innerText); await tapXY(q, off[0]); await q.waitForTimeout(120); const b = await vis(); await q.screenshot({ path: ROOT + '/shots/v-two-picked.png' })
   await q.waitForFunction(() => !jmg.busy()); await q.waitForTimeout(400); const c = await vis(), off2 = await q.evaluate(() => jmg.offers()); await q.evaluate(() => jmg.fast(0.02))
-  expect(a.length === 2 && a.map(x => x.a).join() === off.join() && a.every(x => x.h > 100) && b.map(x => x.a).join() === off.join() && !b[0].un && b[1].un && c.length === 2 && c.map(x => x.a).join() === off2.join() && !c.some(x => x.un), JSON.stringify({ a, b, c, off, off2 }))
+  expect(tag.length > 0 && a.length >= 3 && a.length <= 4 && a.map(x => x.a).join() === off.join() && a.every(x => x.h > 60) && b.length === a.length && !b[0].un && b.slice(1).every(x => x.un) && c.map(x => x.a).join() === off2.join() && !c.some(x => x.un), JSON.stringify({ a, b, c, off, off2, tag }))
+})
+await t('サプリ: 努力に数えない・2日後にリバウンドして素地が下がる・会う日は写真と違うになりやすい・飲む問いが必ず1回来る', async () => {
+  const r = await q.evaluate(() => {
+    const S = Sim.create(D, 31); S.events = []; S.hp = 100; for (let i = 0; i < 3; i++) Sim.act(D, S, 'cook'); const c0 = S.chain, so0 = S.soji
+    const o1 = Sim.act(D, S, 'supp'); const seen = S.soji + S.tsupp, tsupp1 = S.tsupp, chain1 = S.chain, gap1 = S.gap
+    const o2 = Sim.act(D, S, 'cook'); const o3 = Sim.act(D, S, 'cook')
+    let fat = 0; for (let k = 0; k < 40; k++) { const T = Sim.create(D, k * 977 + 5); if (T.events.includes('fat')) fat++ }
+    const mk = ts => { const U = Sim.create(D, 77); U.events = []; U.day = 10; U.hp = 100; U.soji = 20; U.mori = 30; U.tsupp = ts; U.suppQ = ts ? [12] : []; return Sim.act(D, U, 'selfie') }; const m = mk(8), m0 = mk(0)
+    return { c0, so0, tsupp1, seen, chain1, gap1, reb: !!(o2.rebound || o3.rebound), loss: S.suppLoss, soAfter: S.soji, tsAfter: S.tsupp, fat, reboundMsg: o3.reboundSupp || o2.reboundSupp, date: m.date, date0: m0.date }
+  })
+  expect(r.tsupp1 === 8 && r.seen === r.so0 + 8 && r.gap1 === 1 && r.reb && r.tsAfter === 0 && r.loss === 5 && r.fat === 40 && r.reboundMsg >= 5 && r.date === 'fail' && r.date0 === 'ok', JSON.stringify(r)); return r
+})
+await t('場面の物だけで選ぶ人（strict）: 見せかけだけの人は良い相手に届かず、地道な人は届く', async () => {
+  const r = await q.evaluate(() => { const GOOD = new Set(['kujo', 'saeki', 'riku', 'minato', 'shikaku', 'jibun', 'tanaka']); const out = {}; for (const easy of [true, false]) { let good = 0; const N = 80; for (let i = 0; i < N; i++) { let rr = i * 17 + 3; const S = Sim.create(D, (9000 + i * 7919) >>> 0); while (!S.done) { if (S.choice) { Sim.choose(D, S, 1); continue } rr = (rr * 1103515245 + 12345) & 0x7fffffff; const l = S.offer.filter(a => easy ? !Sim.isSlow(a) : Sim.isSlow(a)); const m = (l.length ? l : S.offer).filter(a => a !== 'fast'); Sim.act(D, S, m[rr % m.length] || S.offer[0]) } if (GOOD.has(Sim.judge(D, S))) good++ } out[easy ? 'easy' : 'slow'] = good / N } return out })
+  expect(r.easy === 0 && r.slow >= 0.8, JSON.stringify(r)); return r
+})
+await t('後日談: 18人全員に結びと種類があり、会う前のやりとり（12人）に女側の台詞がある。悪い側の後日談は「その日にホテル→1週間でブロック」', async () => {
+  const r = await q.evaluate(() => { const ids = D.P.map(p => p.id); const miss = ids.filter(i => !AFTER[i] || !AFTER[i].text.ja || !AFTER[i].text.en || !['good', 'mid', 'bad'].includes(AFTER[i].kind)); const pre = ids.filter(i => AFTER[i].pre); const preNoGirl = pre.filter(i => !AFTER[i].pre.some(r => r[0] === 'y')); const emoji = JSON.stringify(AFTER).match(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u); return { miss, pre: pre.length, preNoGirl, emoji: !!emoji, ren: AFTER.ren.text.ja } })
+  expect(!r.miss.length && r.pre === 12 && !r.preNoGirl.length && !r.emoji && /ホテル/.test(r.ren) && /ブロック/.test(r.ren), JSON.stringify(r)); return r
 })
 await t('毎回違う: 種が違うと2択・できごとが違う', async () => {
   const r = await q.evaluate(() => { const a = Sim.create(D, 11), b = Sim.create(D, 12); const of = s => { const S = Sim.create(D, s), o = []; while (!S.done) { if (S.choice) { Sim.choose(D, S, 1); continue } o.push(S.offer.join('/')); if (!Sim.act(D, S, S.offer[0]).ok) break } return o.join() }; return [of(11) !== of(12), a.events.join() !== b.events.join()] })
@@ -545,8 +568,8 @@ await t('ドア: 判定は開け方で変わらない（同じ種・同じ遊び
   const z = await open(browser), out = []
   for (const [plan, seed] of [['tanaka', 4242], ['host', 777], ['oshi', 1001]]) {
     const exp = await z.evaluate(([pl, sd]) => { const S = Sim.create(D, sd); while (!S.done) { if (S.choice) { Sim.choose(D, S, Plans.choice(pl, S.choice, S)); continue } if (!Sim.act(D, S, Plans.P[pl](S)).ok) Sim.act(D, S, Plans.FB[pl] || 'sleep') } return Sim.judge(D, S) }, [plan, seed])
-    const a = await playPlan(z, plan, { seed, open: 'tap' }); await z.click('#bNext'); await z.waitForFunction(() => window.__jmgCardDone)
-    const b = await playPlan(z, plan, { seed, open: 'drag' }); await z.click('#bNext'); await z.waitForFunction(() => window.__jmgCardDone)
+    const a = await playPlan(z, plan, { seed, open: 'tap' }); await z.click('#bNext'); await z.waitForFunction(() => window.__afterDone); await z.click('#bAft'); await z.waitForFunction(() => window.__jmgCardDone)
+    const b = await playPlan(z, plan, { seed, open: 'drag' }); await z.click('#bNext'); await z.waitForFunction(() => window.__afterDone); await z.click('#bAft'); await z.waitForFunction(() => window.__jmgCardDone)
     out.push([plan, exp, a.who, b.who])
   }
   await z.close()
@@ -571,7 +594,7 @@ await t('英語で最後まで遊べて招待状も英語', async () => {
   await e.mouse.click(xy.knob.x, xy.knob.y)
   await e.waitForSelector('#bNext:not([hidden])'); const rv = await e.evaluate(() => document.querySelector('#vReveal').innerText)
   expect(!/[ぁ-んァ-ヶ一-龠]/.test(rv), rv)
-  await e.click('#bNext'); await e.waitForFunction(() => window.__jmgCardDone); await e.screenshot({ path: ROOT + '/shots/v-en-end.png' })
+  await e.click('#bNext'); await e.waitForFunction(() => window.__afterDone); await e.click('#bAft'); await e.waitForFunction(() => window.__jmgCardDone); await e.screenshot({ path: ROOT + '/shots/v-en-end.png' })
   expect(e.errs.length === 0, e.errs.join('|'))
 })
 await t('英語: PR ボタンとトークも英語', async () => {
@@ -603,7 +626,7 @@ await t('韓国語で最後まで遊べて招待状も韓国語', async () => {
   await e.mouse.click(xy.knob.x, xy.knob.y)
   await e.waitForSelector('#bNext:not([hidden])'); const rv = await e.evaluate(() => document.querySelector('#vReveal').innerText)
   expect(!/[ぁ-んァ-ヶ一-龠]/.test(rv), rv)
-  await e.click('#bNext'); await e.waitForFunction(() => window.__jmgCardDone); await e.screenshot({ path: ROOT + '/shots/v-ko-end.png' })
+  await e.click('#bNext'); await e.waitForFunction(() => window.__afterDone); await e.click('#bAft'); await e.waitForFunction(() => window.__jmgCardDone); await e.screenshot({ path: ROOT + '/shots/v-ko-end.png' })
   expect(e.errs.length === 0, e.errs.join('|'))
 })
 await t('韓国語: PR ボタンとトークも韓国語', async () => {
@@ -662,7 +685,7 @@ for (const [w, h, name] of [[360, 640, 'small'], [390, 844, 'phone'], [430, 932,
     const o = await overflow(s); if (o.sw > o.W || o.bad.length) views.ajar.over.push('xover:' + JSON.stringify(o))
     await s.touchscreen.tap(xy.knob.x, xy.knob.y); await s.waitForSelector('#bNext:not([hidden])', { timeout: 10000 }); await s.evaluate(() => jmg.fast(0.02)) }
   await s.waitForTimeout(400); views.reveal = await fit(s); await s.screenshot({ path: `${ROOT}/shots/fit-${name}-reveal.png` })
-  await s.tap('#bNext'); await s.waitForFunction(() => window.__jmgCardDone); await s.waitForTimeout(300)
+  await s.tap('#bNext'); await s.waitForFunction(() => window.__afterDone); await s.tap('#bAft'); await s.waitForFunction(() => window.__jmgCardDone); await s.waitForTimeout(300)
   views.end = await fit(s); await s.screenshot({ path: `${ROOT}/shots/fit-${name}-end.png` })
   await s.tap('#bBook2'); views.book = await fit(s); await s.screenshot({ path: `${ROOT}/shots/fit-${name}-book.png` })
   { const xy = await s.evaluate(() => jmg.cellXY('takeshi')); await s.touchscreen.tap(xy.x, xy.y); await s.waitForFunction(() => window.__chatDone, null, { timeout: 15000 })
@@ -671,10 +694,10 @@ for (const [w, h, name] of [[360, 640, 'small'], [390, 844, 'phone'], [430, 932,
     const b = await s.evaluate(() => { const r = document.querySelector('#chBack').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }); await s.touchscreen.tap(b.x, b.y); await s.waitForSelector('#chat', { state: 'hidden' }) }
   for (const [v, rr] of Object.entries(views)) await t(`一画面に収まる ${name} ${w}x${h} ${v}`, async () => { expect(!rr.over.length, JSON.stringify(rr)) })
   await t(`${name}: はみ出し・エラーなし（${r.who}）`, async () => { const o = await overflow(s); expect(o.sw <= o.W && !o.bad.length && !s.errs.length, JSON.stringify(o) + s.errs.join('|')) })
-  await t(`${name}: 9つの行動のどれが2択に出ても画面内で押せる大きさ`, async () => {
+  await t(`${name}: 10の行動のどれが場面に出ても画面内で押せる大きさ`, async () => {
     await s.tap('#bookClose'); await s.tap('#bAgain'); await s.waitForTimeout(150)
     const r2 = await s.evaluate(() => Object.keys(D.ACT).map(a => { jmg.offer(a); const x = jmg.itemXY(a); return [a, Math.round(x.w), Math.round(x.h), x.y < innerHeight && x.y > 0] }))
-    expect(r2.length === 9 && r2.every(([, w, h, inn]) => w >= 44 && h >= 44 && inn), JSON.stringify(r2))
+    expect(r2.length === 10 && r2.every(([, w, h, inn]) => w >= 44 && h >= 44 && inn), JSON.stringify(r2))
   })
   await s.close()
 }
@@ -689,12 +712,12 @@ await t('WebKit: 2本指の touchmove を止める', async () => {
 await t('WebKit: タップだけで30日→ドアの前（ずっと寝る→ぬいぐるみ）', async () => {
   const r = await playPlan(wp, 'kuma', { touch: true }); expect(r.who === 'kuma', JSON.stringify(r))
   await wp.screenshot({ path: ROOT + '/shots/v-webkit-reveal.png' })
-  await wp.tap('#bNext'); await wp.waitForFunction(() => window.__jmgCardDone); await wp.screenshot({ path: ROOT + '/shots/v-webkit-end.png' })
+  await wp.tap('#bNext'); await wp.waitForFunction(() => window.__afterDone); await wp.tap('#bAft'); await wp.waitForFunction(() => window.__jmgCardDone); await wp.screenshot({ path: ROOT + '/shots/v-webkit-end.png' })
   return r
 })
 await t('WebKit: タップだけで「ハイスペすぎる人」', async () => { const r = await playPlan(wp, 'kujo', { touch: true }); expect(r.who === 'kujo', JSON.stringify(r)) })
 await t('WebKit: ドアをドラッグで開ける（途中の見た目も撮る）', async () => {
-  await wp.tap('#bNext'); await wp.waitForFunction(() => window.__jmgCardDone)
+  await wp.tap('#bNext'); await wp.waitForFunction(() => window.__afterDone); await wp.tap('#bAft'); await wp.waitForFunction(() => window.__jmgCardDone)
   await playPlan(wp, 'riku', { open: 'none' }); await wp.evaluate(() => jmg.fast(1))
   const xy = await wp.evaluate(() => jmg.doorXY()); await drag(wp, xy.knob.x, xy.knob.y, -xy.stage.w * 0.35, { release: false }); await wp.waitForTimeout(300)
   const mid = await wp.evaluate(() => jmg.door().p); await wp.screenshot({ path: ROOT + '/shots/v-webkit-door-half.png' })

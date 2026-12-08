@@ -11,10 +11,12 @@ window.D = {
   SLIP: 0.85,      // 1〜2日休むと、ためた分がこれだけ残る
   END_MULT: 0.6,   // 30日目に節目に届かなかった分
   SORE: 8,         // 筋肉痛で多めに減る体力
+  // サプリ（2026-12-08 本人）: 努力に数えない。飲むと見た目が少し上がるが、2日後にリバウンドして素地が下がる
+  SUPP: { gain: 8, after: 2, loss: 5 },
   FAST: { gain: 10, limit: 5, loss: 6, hospLoss: 12 },   // 断食: 1日で見た目+10。5日目に倒れる。リバウンドで前より下がる
   DECAY: 0.45, SALON_KEEP: 18,   // 盛りは寝ると落ちる。サロンの後の4日はある程度もつ
   KUMA: 11,
-  OFFER: { habit: 0.8, fastOn: 2, base: { run: 1.2, cook: 1.2, study: 1.5, work: 1, sleep: 0.6, makeup: 1.2, skin: 1.2, selfie: 1.2, fast: 0.35 } },   // 毎日の2択に出る重み（選んだ回数で出やすくなる）
+  OFFER: { habit: 0.8, fastOn: 2, base: { run: 1.2, cook: 1.2, study: 1.5, work: 1, sleep: 0.6, makeup: 1.2, skin: 1.2, selfie: 1.2, fast: 0.35, supp: 0.7 } },   // 毎日の2択に出る重み（選んだ回数で出やすくなる）
   DATES: [10, 20], DATE_GAP: 20, DATE_GOOD: 50,
   JIBUN_MONEY: 28000,
   // 行動は9つ（2026-11-24 本人「選択肢減りすぎ。美容は無しにして、メイクとスキンケアに分けて」）。上の段がしんどい方、下の段がすぐ効く方
@@ -28,11 +30,29 @@ window.D = {
     skin:   { ja: 'スキンケア', en: 'Skincare', money: -3000, snd: 'skin' },
     selfie: { ja: '加工自撮り', en: 'Filter selfie', snd: 'selfie' },
     fast:   { ja: '断食', en: 'Fasting', snd: 'fast' },
+    supp:   { ja: 'サプリ', en: 'Supplement', money: -3000, snd: 'skin' },
   },
   // 2択のカードの言葉
   CARD: {
     run: { ja: '朝、走る', en: 'Go for a run' }, cook: { ja: '自炊する', en: 'Cook at home' }, study: { ja: '勉強する', en: 'Study' }, work: { ja: '残業する', en: 'Work late' }, sleep: { ja: '22時に寝る', en: 'Sleep by 10' },
-    makeup: { ja: 'メイクで盛る', en: 'Do full makeup' }, skin: { ja: '美容液を買う', en: 'Buy a serum' }, selfie: { ja: '加工自撮り', en: 'Filter a selfie' }, fast: { ja: 'ごはんを抜く', en: 'Skip meals' },
+    makeup: { ja: 'メイクで盛る', en: 'Do full makeup' }, skin: { ja: '美容液を買う', en: 'Buy a serum' }, selfie: { ja: '加工自撮り', en: 'Filter a selfie' }, fast: { ja: 'ごはんを抜く', en: 'Skip meals' }, supp: { ja: 'サプリを飲む', en: 'Take a supplement' },
+  },
+  // 毎日の場面。同じ時間に本当に迷う物だけが並ぶ（n は出す数。足りない時は少なく）
+  SCENES: {
+    morn: { ja: '朝6時', en: '6 a.m.', ko: '아침 6시', opts: {
+      run: { ja: '朝、走る', en: 'Go for a run' }, makeup: { ja: '30分かけて盛る', en: '30 min of full glam' }, study: { ja: '出勤前に勉強する', en: 'Study before work' },
+      cook: { ja: 'お弁当を作る', en: 'Pack a lunch' }, selfie: { ja: '朝の自撮りを加工する', en: 'Filter a morning selfie' }, supp: { ja: 'サプリを飲んで出る', en: 'Take a supplement, head out' }, fast: { ja: '朝ごはんを抜く', en: 'Skip breakfast' } } },
+    eve: { ja: '仕事のあと', en: 'After work', ko: '퇴근 후', opts: {
+      work: { ja: '残業する', en: 'Work late' }, run: { ja: 'ジムに寄る', en: 'Stop by the gym' }, study: { ja: '資格の講座に寄る', en: 'Go to a class' },
+      skin: { ja: 'コスメを買って帰る', en: 'Buy cosmetics on the way' }, selfie: { ja: '映えるカフェで撮る', en: 'Shoot at a photogenic cafe' }, fast: { ja: '夕方まで何も食べない', en: 'Eat nothing till evening' }, sleep: { ja: '早く帰って寝る', en: 'Go home and sleep early' } } },
+    dinner: { ja: '夕ごはん', en: 'Dinner', ko: '저녁', n: 3, opts: {
+      cook: { ja: '自炊する', en: 'Cook at home' }, fast: { ja: 'ごはんを抜く', en: 'Skip dinner' }, supp: { ja: 'サプリで済ませる', en: 'Just a supplement' } } },
+    night: { ja: '夜10時', en: '10 p.m.', ko: '밤 10시', opts: {
+      sleep: { ja: '22時に寝る', en: 'Sleep by 10' }, selfie: { ja: '夜中まで加工して投稿', en: 'Edit and post till late' }, study: { ja: '寝る前に勉強する', en: 'Study before bed' },
+      skin: { ja: '高い美容液でパックする', en: 'Do a pricey serum mask' }, makeup: { ja: '動画を見て盛りを練習', en: 'Practice glam with videos' } } },
+    holiday: { ja: '休日', en: 'Day off', ko: '휴일', opts: {
+      run: { ja: '川沿いを走る', en: 'Run by the river' }, work: { ja: 'バイトに入る', en: 'Pick up a shift' }, study: { ja: '図書館へ行く', en: 'Go to the library' }, cook: { ja: '作り置きをする', en: 'Meal-prep' },
+      makeup: { ja: '全力で盛って出かける', en: 'Go all-out glam and head out' }, skin: { ja: 'エステに行く', en: 'Go to a spa' }, selfie: { ja: '映えスポットで撮る', en: 'Shoot at a photogenic spot' }, fast: { ja: 'ランチを抜く', en: 'Skip lunch' }, sleep: { ja: '昼まで寝る', en: 'Sleep in' } } },
   },
   // 物の札の小さい字（効き目のヒント）
   SUB: {
@@ -49,6 +69,7 @@ window.D = {
     makeup: { ja: ['アイラインが決まった', 'まつ毛が上がった', '今日の顔、天才かも'], en: ['Nailed the eyeliner', 'Lashes curled up', "Today's face is genius"] },
     skin: { ja: ['化粧水を5回たたいた', '高い美容液を開けた', '肌がもちっとした気がする'], en: ['Patted toner 5 times', 'Opened the pricey serum', 'Skin feels bouncy, I think'] },
     selfie: { ja: ['いいねが止まらない', '加工で目が2倍になった', '「誰？」とコメントが来た'], en: ["Likes won't stop", 'The filter doubled my eyes', 'Someone commented "Who?"'] },
+    supp: { ja: ['サプリを飲んだ。鏡が少し引き締まって見える', '「飲むだけ」と書いてあった', '粉を水に溶かして飲んだ'], en: ['Took it. My reflection looks a little sharper', 'The box said "just drink it"', 'Mixed the powder with water'] },
     fast: { ja: ['今日は水だけ', 'おなかが鳴っている', '冷蔵庫を見ないようにした'], en: ['Only water today', 'My stomach is growling', 'Avoided looking at the fridge'] },
   },
   // 今日のおすすめ（日めくりの赤字）。対象が半額・2倍
@@ -58,7 +79,7 @@ window.D = {
     { act: 'cook', ja: 'スーパー特売', en: 'Grocery sale' },
   ],
   // できごとの出やすさ（猫とおばあちゃんは別）
-  POOL: [['lotto', 2], ['parents', 2], ['cold', 1], ['cafe', 3], ['ramen', 2.5], ['supp', 1.5], ['sale', 2], ['ex', 1.5]],
+  POOL: [['lotto', 2], ['parents', 2], ['cold', 1], ['cafe', 3], ['ramen', 2.5], ['fat', 1.5], ['sale', 2], ['ex', 1.5]],
   // できごと（行動のあとに時々）。c があれば2択。gap は「遅れて効く努力を1日休んだ扱い」
   EVENTS: {
     lotto: { ja: '宝くじが当たった。3,000円', en: 'Won the lottery. 3,000 yen', money: 3000 },
@@ -66,7 +87,7 @@ window.D = {
     cold: { ja: '風邪をひいた', en: 'Caught a cold', hp: -20 },
     cafe: { ja: '友だちから「新しいカフェ行こ」', en: 'A friend: "New cafe, let\'s go!"', c: [{ ja: '行く 1,500円', en: 'Go 1,500y', money: -1500, hp: 10, gap: 1, res: { ja: 'パンケーキが3段だった', en: 'The pancakes were three tall' } }, { ja: '断る', en: 'Pass', res: { ja: '「また今度ね」と返した', en: 'Replied "next time!"' } }] },
     ramen: { ja: '夜11時。ラーメンの匂いがする', en: '11 p.m. I can smell ramen', c: [{ ja: '食べる', en: 'Eat', hp: 10, gap: 1, res: { ja: '替え玉までした', en: 'Even got a refill' } }, { ja: 'がまん', en: 'Resist', res: { ja: 'お茶を飲んで寝た', en: 'Had tea and slept' } }] },
-    supp: { ja: '「飲むだけで痩せるサプリ」を勧められた', en: 'Offered a "just drink it and slim down" supplement', c: [{ ja: '買う 8,000円', en: 'Buy 8,000y', money: -8000, res: { ja: 'ただのラムネだった', en: 'It was just candy' } }, { ja: '断る', en: 'No thanks', res: { ja: 'そっと既読無視した', en: 'Left it on read' } }] },
+    fat: { ja: '最近ちょっと太ってきた。ダイエットのサプリを飲む？', en: "I've put on a little weight lately. Take a diet supplement?", c: [{ ja: '飲む 3,000円', en: 'Take it 3,000y', money: -3000, supp: 1, gap: 1, res: { ja: '飲んだ。鏡の自分が、少し引き締まって見える', en: 'Took it. My reflection looks a little sharper' } }, { ja: '飲まない', en: 'No', res: { ja: 'サプリの箱を棚に戻した', en: 'Put the box back on the shelf' } }] },
     sale: { ja: 'コスメのセール通知。「今だけ半額」', en: 'Makeup sale alert: "Half off, today only"', c: [{ ja: '買う 5,000円', en: 'Buy 5,000y', money: -5000, mori: 8, res: { ja: '同じ色のリップが3本になった', en: 'Now I own 3 of the same lipstick' } }, { ja: '閉じる', en: 'Close', res: { ja: '通知を切った', en: 'Turned off alerts' } }] },
     ex: { ja: '元カレから「元気？」', en: 'My ex texted: "How are you?"', c: [{ ja: '返す', en: 'Reply', hp: -10, gap: 1, res: { ja: '朝4時まで電話した', en: 'On the phone until 4 a.m.' } }, { ja: '既読だけ', en: 'Just read it', res: { ja: '既読をつけて寝た', en: 'Read it and went to bed' } }] },
     quit: { ja: 'ふとんから出たくない。今日は走るの、やめたい', en: "Don't want to leave the futon. Skip today's run?", c: [{ ja: 'やめる', en: 'Skip', hp: 15, gap: 1, res: { ja: '二度寝した', en: 'Went back to sleep' } }, { ja: '走る', en: 'Run anyway', res: { ja: '玄関を出たら、案外走れた', en: 'Once outside, it was fine' } }] },
@@ -151,14 +172,15 @@ window.D = {
       slim: '鏡の自分が細くなった！', mile: () => '続けた分が、まとめて効いた', reset: '続けた分が、全部消えた', rebound: 'リバウンドした', moriLost: '寝たら盛りが落ちた',
       chain: '続けた日', rest: n => n >= 2 ? 'あと1日休むと最初から' : '1日休んだ', dateDay: '会う日', dateSoon: n => `会う日まであと${n}日`,
       final: '30日目の夜。ためていた分が少しだけ効いた',
-      tut1: '毎日、どちらか1つ選ぶ', tut2: '左は、あとで効く', tut3: '右は、すぐ効く', tut4: '30日後、誰かが来る',
+      tut1: '毎日、その場面で1つ選ぶ', tut2: '地味な方は、あとで効く', tut3: 'ピンクの札は、すぐ効く', tut4: '30日後、誰かが来る',
       night: 'そして30日がたった', bell: 'ピンポーン', door: 'ドアの向こうに、誰かいる', who: 'ドアの前にいたのは', open: 'ドアを開ける', knock: 'コンコン',
       save: '画像を保存', post: 'Xでポスト', again: 'もう一回', toTitle: 'タイトルへ', next: 'つぎへ',
       invite: '結婚式のご案内', groom: 'あなた', and: 'と', unlocked: (a, b) => `${a} / ${b} 人`, locked: '？？？', hint: 'ヒント', 
-      howBody: ['毎日出てくる2つから、どちらか1つを選ぶ。30日で自分を磨く。', '左はしんどい方。その日は何も変わらない。続けると、いつか突然まとめて効く。3日空くとやり直し。', '右は楽な方。すぐ効いて、いいねも増える。でも寝ると落ちる。', 'よく選ぶ物ほど、また出てくる。', '30日後、ドアの前に誰かが来る（全18人）。'],
+      howBody: ['毎日、朝・夜・休日などの場面ごとに出てくる3〜4つから、1つを選ぶ。30日で自分を磨く。', '地味な札はしんどい方。その日は何も変わらない。続けると、いつか突然まとめて効く。3日空くとやり直し。', 'ピンクの札は楽な方。すぐ効いて、いいねも増える。でも寝ると落ちる。サプリも楽な方で、努力には数えない。2日後にリバウンドする。', 'よく選ぶ物ほど、また出てくる。', '30日後、ドアの前に誰かが来る（全18人）。'],
       credits: '音: Kenney / rubberduck / StarNinjas / Almitory / Kerzoven / artisticdude / wubitog / eXpl0it3r / Saaabaaato / cori / Iwan Sounds / stephan（CC0・Public domain）',
       privacy: 'プライバシー', postText: (p, t) => `30日自分を磨いたら、ドアの前にいたのは「${p}」でした。称号: ${t} #自分磨き30日 #バカゲー`,
       share: '結果', load: '身じたく中',
+      after: '後日談', aftNext: 'つぎへ', suppRe: 'リバウンドした。素地が少し下がった',
       likes: 'いいね', tapChat: '顔をタップすると、ふたりのトークが見られる', read: '既読', unread: '未読', send: '送信', chatInput: 'メッセージを入力（1回だけ）', app: 'こいぶみ',
       affBtn: 'この恋の続き、占ってみる？', affNote: '17歳以上',
     },
@@ -169,14 +191,15 @@ window.D = {
       slim: 'My reflection got slimmer!', mile: () => 'It all paid off at once', reset: 'All the saved-up effort is gone', rebound: 'Rebound', moriLost: 'Slept, and the glam wore off',
       chain: 'Streak', rest: n => n >= 2 ? 'One more day off resets' : 'Took a day off', dateDay: 'Date day', dateSoon: n => `Date in ${n} days`,
       final: 'Night 30. The saved-up effort paid off a little',
-      tut1: 'Pick one each day', tut2: 'Left pays off later', tut3: 'Right works now', tut4: 'In 30 days, someone comes',
+      tut1: 'Pick one for the scene', tut2: 'Plain cards pay off later', tut3: 'Pink cards work now', tut4: 'In 30 days, someone comes',
       night: '30 days later', bell: 'Ding-dong', door: "Someone's behind the door", who: 'At your door is', open: 'Open the door', knock: 'Knock knock',
       save: 'Save image', post: 'Post on X', again: 'Again', toTitle: 'Title', next: 'Next',
       invite: 'Wedding Invitation', groom: 'You', and: '&', unlocked: (a, b) => `${a} / ${b}`, locked: '???', hint: 'Hint', 
-      howBody: ['Each day you get two choices. Pick one. Glow up in 30 days.', 'Left is the hard one. It changes nothing that day. Keep at it and one day it all pays off at once. Skip 3 days and it resets.', 'Right is the easy one. It works right away and gets likes, but wears off overnight.', 'What you pick often comes up more often.', 'On day 30, someone comes to your door (18 in all).'],
+      howBody: ['Each day is a scene (morning, night, day off...) with 3 or 4 choices. Pick one. Glow up in 30 days.', 'Plain cards are the hard ones. They change nothing that day. Keep at it and one day it all pays off at once. Skip 3 days and it resets.', 'Pink cards are the easy ones. They work right away and get likes, but wear off overnight. Supplements are easy ones too: not real effort, and they rebound two days later.', 'What you pick often comes up more often.', 'On day 30, someone comes to your door (18 in all).'],
       credits: 'Sounds: Kenney / rubberduck / StarNinjas / Almitory / Kerzoven / artisticdude / wubitog / eXpl0it3r / Saaabaaato / cori / Iwan Sounds / stephan (CC0 / Public domain)',
       privacy: 'Privacy', postText: (p, t) => `After a 30-day glow-up, "${p}" showed up at my door. Title: ${t} #30DayGlowUp`,
       share: 'Result', load: 'Getting ready',
+      after: 'Afterwards', aftNext: 'Next', suppRe: 'Rebound. My base dropped a little',
       likes: 'likes', tapChat: 'Tap a face to read your chat history', read: 'Read', unread: 'Unread', send: 'Send', chatInput: 'Message (one shot)', app: 'Koibumi',
       affBtn: 'Want a real reading on your love life?', affNote: 'Ages 17+',
     },

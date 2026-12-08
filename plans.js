@@ -40,12 +40,53 @@
   const FB = { sagi: 'makeup' }
   // できごとの2択（猫の bot は猫にエサ、おばあちゃんの bot は手伝う。ほかは誘惑を断る＝2つ目）
   const CH = { cat: { cat: 0 }, granny: { granny: 0 } }
+  const SPEND = new Set(['sagi'])
   // 推しのできごと: 推しの bot は全部乗る。ホストの bot は2回だけ乗る
   function choice(plan, ev, S) {
     if (/^oshi/.test(ev)) { if (plan === 'oshi') return 0; if (plan === 'host') return S && S.oshiYes >= 2 ? 1 : 0; return 1 }
+    if (SPEND.has(plan) && ev !== 'quit' && ev !== 'cat' && ev !== 'granny') return 0
     return (CH[plan] && CH[plan][ev] != null) ? CH[plan][ev] : 1
   }
-  const api = { P, choice, FB }
+  // 場面ごとの3〜4択から選ぶ版（実際に遊ぶ人と同じ条件）。欲しい行動が出ていなければ、近い物の順に探す
+  const ALT = { run: ['cook', 'study', 'sleep', 'work'], cook: ['study', 'sleep', 'run', 'work'], study: ['work', 'cook', 'sleep', 'run'], work: ['study', 'cook', 'sleep', 'run'], sleep: ['cook', 'study', 'run', 'work'],
+    makeup: ['selfie', 'skin', 'supp', 'fast'], skin: ['makeup', 'selfie', 'supp', 'fast'], selfie: ['makeup', 'skin', 'supp', 'fast'], fast: ['supp', 'selfie', 'makeup', 'skin'], supp: ['fast', 'selfie', 'makeup', 'skin'] }
+  const ANY = ['sleep', 'cook', 'study', 'run', 'work', 'makeup', 'skin', 'selfie', 'supp', 'fast']
+  const first = (S, list) => list.find(a => S.offer.includes(a))
+  const nOf = (S, a) => S.n[a] || 0
+  // 場面で出た物だけから選ぶ人（plan ごとの癖）
+  function balS(S, o = {}) {
+    const so = S.soji + S.pend.soji * 2, na = S.naka + S.pend.naka * 2
+    const L = so <= na ? ['run', 'cook', 'sleep', 'study', 'work'] : ['study', 'work', 'cook', 'sleep', 'run']
+    return first(S, L)
+  }
+  const PS = {
+    kujo: S => balS(S),
+    saeki: S => (S.day % 6 === 0 && first(S, ['selfie'])) || balS(S),
+    jibun: S => ((nOf(S, 'makeup') + nOf(S, 'skin') < 4 && S.money > 38000 && first(S, ['makeup', 'skin'])) || balS(S)),
+    riku: S => first(S, ['run', 'sleep', 'study'].concat(nOf(S, 'cook') < nOf(S, 'run') ? ['cook'] : [], ['skin', 'supp', 'work'])),
+    minato: S => first(S, ['cook', 'sleep', 'run', 'selfie', 'skin', 'makeup', 'supp']),
+    shikaku: S => first(S, S.day % 2 ? ['study', 'work', 'sleep', 'cook', 'skin'] : ['work', 'study', 'sleep', 'cook', 'skin']),
+    tanaka: S => first(S, S.day % 2 === 0 ? ['skin', 'sleep', 'study', 'cook'] : [['study', 'cook', 'run'][S.day % 3], 'study', 'cook', 'run', 'sleep', 'work']),
+    takeshi: S => S.offer.filter(a => a !== 'fast' && a !== 'supp').sort((a, b) => nOf(S, a) - nOf(S, b))[0],
+    doctor: S => S.hosp === 0 && S.day <= 14 ? (first(S, ['fast']) || first(S, ['sleep', 'selfie', 'makeup', 'skin', 'supp'])) : balS(S),
+    ren: S => first(S, ['makeup', 'supp', 'sleep', 'cook', 'skin']),
+    kuma: S => first(S, ['sleep', 'supp', 'skin', 'cook', 'makeup']),
+    sagi: S => first(S, ['skin', 'makeup', 'selfie', 'supp', 'sleep']),
+    tomo: S => first(S, nOf(S, 'skin') <= nOf(S, 'makeup') ? ['skin', 'makeup', 'selfie', 'supp', 'sleep'] : ['makeup', 'skin', 'selfie', 'sleep']),
+    kakou: S => first(S, ['selfie', 'makeup', 'skin', 'supp', 'sleep']),
+    host: S => first(S, S.money < 8000 ? ['work', 'sleep', 'cook'] : S.spent < 30000 ? ['skin', 'work', 'makeup', 'selfie'] : ['selfie', 'sleep', 'makeup', 'skin']),
+    oshi: S => first(S, S.money < 10000 ? ['work', 'sleep', 'selfie'] : ['selfie', 'sleep', 'makeup', 'skin']),
+  }
+  PS.cat = PS.granny = PS.tanaka
+  function pick(plan, S) {
+    if (PS[plan]) { const a = PS[plan](S); if (a) return a }
+    const want = P[plan](S), off = S.offer
+    if (off.includes(want)) return want
+    for (const a of (ALT[want] || [])) if (off.includes(a)) return a
+    for (const a of ANY) if (off.includes(a)) return a
+    return off[0]
+  }
+  const api = { P, choice, FB, pick }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   root.Plans = api
 })(typeof window !== 'undefined' ? window : globalThis)

@@ -19,7 +19,7 @@ const plan = process.argv[5] || 'kujo'
 for (let i = 0; i < 60; i++) {
   const st = await p.evaluate(() => jmg.state()); if (st.done) break; if (st.day === 30) await p.evaluate(() => jmg.fast(1))
   if (st.choice) { const xy = await p.evaluate(c => jmg.itemXY(c), 'c' + await p.evaluate(([pl, c]) => Plans.choice(pl, c), [plan, st.choice])); await p.mouse.click(xy.x, xy.y) }
-  else { const a = await p.evaluate(pl => Plans.P[pl](jmg.raw()), plan); const xy = await p.evaluate(a => jmg.itemXY(a), a); await p.mouse.click(xy.x, xy.y) }
+  else { const a = await p.evaluate(pl => Plans.pick(pl, jmg.raw()), plan); const xy = await p.evaluate(a => jmg.itemXY(a), a); await p.mouse.click(xy.x, xy.y) }
   await p.waitForFunction(() => jmg.dateOpen() || !jmg.busy(), null, { timeout: 20000 }); await p.waitForTimeout(30)
   if (await p.evaluate(() => jmg.dateOpen())) { await p.waitForTimeout(400); await p.screenshot({ path: `${ROOT}/shots/${N}-date${st.day}.png` }); const xy = await p.evaluate(() => jmg.itemXY('c0')); await p.mouse.click(xy.x, xy.y); await p.waitForFunction(() => !jmg.busy()) }
   if (st.day === 4 || st.day === 5) await p.screenshot({ path: `${ROOT}/shots/${N}-day${st.day}.png` })
@@ -29,7 +29,7 @@ await p.waitForTimeout(800); await p.screenshot({ path: `${ROOT}/shots/${N}-reve
 await p.waitForFunction(() => jmg.door() && jmg.door().ready); await p.screenshot({ path: `${ROOT}/shots/${N}-door.png` })
 for (let i = 0; i < 2; i++) { const xy = await p.evaluate(() => jmg.doorXY().knob); await p.mouse.click(xy.x, xy.y); await p.waitForTimeout(700) }
 await p.waitForSelector('#bNext:not([hidden])'); await p.screenshot({ path: `${ROOT}/shots/${N}-reveal2.png` })
-await p.tap('#bNext'); await p.waitForFunction(() => window.__jmgCardDone); await p.waitForTimeout(300); await p.screenshot({ path: `${ROOT}/shots/${N}-end.png` })
+await p.tap('#bNext'); await p.waitForFunction(() => window.__afterDone); await p.waitForTimeout(300); await p.screenshot({ path: `${ROOT}/shots/${N}-after.png` }); await p.tap('#bAft'); await p.waitForFunction(() => window.__jmgCardDone); await p.waitForTimeout(300); await p.screenshot({ path: `${ROOT}/shots/${N}-end.png` })
 await p.tap('#bBook2'); await p.waitForTimeout(300); await p.screenshot({ path: `${ROOT}/shots/${N}-book.png` })
 console.log(JSON.stringify(await p.evaluate(() => jmg.state())), errs, await p.evaluate(() => window.__muteOk && window.__muteOk()))
 await b.close(); server.kill()
