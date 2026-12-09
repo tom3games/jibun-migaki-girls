@@ -208,12 +208,10 @@ await t('結果の招待状が描けている（輝度の散らばり）', async
   const v = await p.evaluate(() => { const c = document.querySelector('#card'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 97) { const v = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; s += v; s2 += v * v; n++ } return Math.round(s2 / n - (s / n) ** 2) })
   expect(v > 100, v); return v
 })
-await t('Xでポスト: 本文に恋人と称号・URL', async () => {
-  await p.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u) } })
-  await p.click('#bPost'); const u = await p.evaluate(() => window.__opened[0])
-  expect(/x\.com\/intent\/post/.test(u) && /jibun-migaki/.test(decodeURIComponent(u)) && /%E7%A7%B0%E5%8F%B7/.test(u), u)
+await t('結果画面: X でポスト・お布施・他のゲームは出さず、PR が見える（2026-12-09 本人）', async () => {
+  const r = await p.evaluate(() => { const vis = id => { const e = document.getElementById(id); return !!(e && e.offsetParent) }; return { post: vis('bPost'), sup: vis('tmSupport'), home: vis('tmHome'), aff: vis('bAff'), href: (document.getElementById('bAff') || {}).href } })
+  expect(!r.post && !r.sup && !r.home && r.aff && /cross-system/.test(r.href), JSON.stringify(r))
 })
-await t('支援リンク（スムージー）が結果画面にある', async () => { const s = await p.textContent('#tmSupport'); expect(/スムージー/.test(s), s) })
 await t('音: 行動ごとに録音を鳴らす呼び出しがある・実際は無音', async () => {
   const r = await p.evaluate(() => ({ c: window.__sfxCalls, ok: window.__muteOk() }))
   expect(r.ok && r.c.run > 0 && r.c.study > 0 && r.c.makeup > 0 && r.c.cook > 0 && r.c.mile > 0 && r.c.date > 0 && r.c.drum > 0 && r.c.tear > 0 && r.c.win > 0 && r.c.lose > 0 && r.c.knock > 0 && r.c.bell > 0 && r.c.dopen > 0 && r.c.creak > 0, JSON.stringify(r)); return r.c
