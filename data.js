@@ -40,19 +40,19 @@ window.D = {
   // 毎日の場面。同じ時間に本当に迷う物だけが並ぶ（n は出す数。足りない時は少なく）
   SCENES: {
     morn: { ja: '朝6時', en: '6 a.m.', ko: '아침 6시', opts: {
-      run: { ja: '朝、走る', en: 'Go for a run' }, makeup: { ja: '30分かけて盛る', en: '30 min of full glam' }, study: { ja: '出勤前に勉強する', en: 'Study before work' },
-      cook: { ja: 'お弁当を作る', en: 'Pack a lunch' }, selfie: { ja: '朝の自撮りを加工する', en: 'Filter a morning selfie' }, supp: { ja: 'サプリを飲んで出る', en: 'Take a supplement, head out' }, fast: { ja: '朝ごはんを抜く', en: 'Skip breakfast' } } },
+      run: { ja: '朝、走る', en: 'Go for a run' }, makeup: { ja: 'メイクを盛る', en: 'Do full makeup' }, study: { ja: '朝に勉強する', en: 'Morning study' },
+      cook: { ja: 'お弁当を作る', en: 'Pack a lunch' }, selfie: { ja: '自撮りを投稿', en: 'Post a selfie' }, supp: { ja: 'サプリを飲む', en: 'Take a supplement' }, fast: { ja: '朝ごはんを抜く', en: 'Skip breakfast' } } },
     eve: { ja: '仕事のあと', en: 'After work', ko: '퇴근 후', opts: {
-      work: { ja: '残業する', en: 'Work late' }, run: { ja: 'ジムに寄る', en: 'Stop by the gym' }, study: { ja: '資格の講座に寄る', en: 'Go to a class' },
-      skin: { ja: 'コスメを買って帰る', en: 'Buy cosmetics on the way' }, selfie: { ja: '映えるカフェで撮る', en: 'Shoot at a photogenic cafe' }, fast: { ja: '夕方まで何も食べない', en: 'Eat nothing till evening' }, sleep: { ja: '早く帰って寝る', en: 'Go home and sleep early' } } },
+      work: { ja: '残業する', en: 'Work late' }, run: { ja: 'ジムに寄る', en: 'Stop by the gym' }, study: { ja: '講座に寄る', en: 'Go to a class' },
+      skin: { ja: 'コスメを買う', en: 'Buy cosmetics' }, selfie: { ja: 'カフェで自撮り', en: 'Cafe selfie' }, fast: { ja: '夕方まで食べない', en: 'Fast till 6 pm' }, sleep: { ja: '早く寝る', en: 'Sleep early' } } },
     dinner: { ja: '夕ごはん', en: 'Dinner', ko: '저녁', n: 3, opts: {
-      cook: { ja: '自炊する', en: 'Cook at home' }, fast: { ja: 'ごはんを抜く', en: 'Skip dinner' }, supp: { ja: 'サプリで済ませる', en: 'Just a supplement' } } },
+      cook: { ja: '自炊する', en: 'Cook at home' }, fast: { ja: 'ごはんを抜く', en: 'Skip dinner' }, supp: { ja: 'サプリにする', en: 'A supplement' } } },
     night: { ja: '夜10時', en: '10 p.m.', ko: '밤 10시', opts: {
-      sleep: { ja: '22時に寝る', en: 'Sleep by 10' }, selfie: { ja: '夜中まで加工して投稿', en: 'Edit and post till late' }, study: { ja: '寝る前に勉強する', en: 'Study before bed' },
-      skin: { ja: '高い美容液でパックする', en: 'Do a pricey serum mask' }, makeup: { ja: '動画を見て盛りを練習', en: 'Practice glam with videos' } } },
+      sleep: { ja: '22時に寝る', en: 'Sleep by 10' }, selfie: { ja: '自撮りを投稿', en: 'Post a selfie' }, study: { ja: '勉強する', en: 'Study' },
+      skin: { ja: '高い美容液を使う', en: 'Pricey serum' }, makeup: { ja: 'メイクの練習', en: 'Practice makeup' } } },
     holiday: { ja: '休日', en: 'Day off', ko: '휴일', opts: {
       run: { ja: '川沿いを走る', en: 'Run by the river' }, work: { ja: 'バイトに入る', en: 'Pick up a shift' }, study: { ja: '図書館へ行く', en: 'Go to the library' }, cook: { ja: '作り置きをする', en: 'Meal-prep' },
-      makeup: { ja: '全力で盛って出かける', en: 'Go all-out glam and head out' }, skin: { ja: 'エステに行く', en: 'Go to a spa' }, selfie: { ja: '映えスポットで撮る', en: 'Shoot at a photogenic spot' }, fast: { ja: 'ランチを抜く', en: 'Skip lunch' }, sleep: { ja: '昼まで寝る', en: 'Sleep in' } } },
+      makeup: { ja: 'メイクして出かける', en: 'Go out glammed' }, skin: { ja: 'エステに行く', en: 'Go to a spa' }, selfie: { ja: '写真を撮りに行く', en: 'Go take photos' }, fast: { ja: 'ランチを抜く', en: 'Skip lunch' }, sleep: { ja: 'ゆっくり寝る', en: 'Sleep in' } } },
   },
   // 物の札の小さい字（効き目のヒント）
   SUB: {
